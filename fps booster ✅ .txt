@@ -1,0 +1,75 @@
+-- ✅ Settings
+local ToDisable = {
+    Textures = true,
+    VisualEffects = true,
+    Parts = true,
+    Particles = true,
+    Sky = true
+}
+
+local ToEnable = {
+    FullBright = false
+}
+
+-- ✅ Core logic
+local function applyEffectsDisabler(target)
+    if ToDisable.Parts and (target:IsA("Part") or target:IsA("Union") or target:IsA("BasePart")) then
+        target.Material = Enum.Material.SmoothPlastic
+    end
+    if ToDisable.Particles and (target:IsA("ParticleEmitter") or target:IsA("Smoke") or target:IsA("Explosion") or target:IsA("Sparkles") or target:IsA("Fire")) then
+        target.Enabled = false
+    end
+    if ToDisable.VisualEffects and (target:IsA("BloomEffect") or target:IsA("BlurEffect") or target:IsA("DepthOfFieldEffect") or target:IsA("SunRaysEffect")) then
+        target.Enabled = false
+    end
+    if ToDisable.Textures and (target:IsA("Decal") or target:IsA("Texture")) then
+        target.Texture = ""
+    end
+    if ToDisable.Sky and target:IsA("Sky") then
+        target.Parent = nil
+    end
+end
+
+-- ✅ Initial pass
+local Stuff = {}
+for _, v in ipairs(game:GetDescendants()) do
+    applyEffectsDisabler(v)
+    table.insert(Stuff, v)
+end
+
+-- ✅ Reactive updates
+game.DescendantAdded:Connect(applyEffectsDisabler)
+
+-- ✅ Reapply on local player respawn
+local lp = game:GetService("Players").LocalPlayer
+lp.CharacterAdded:Connect(function(char)
+    for _, v in ipairs(char:GetDescendants()) do
+        applyEffectsDisabler(v)
+    end
+end)
+
+-- ✅ FullBright (optional)
+if ToEnable.FullBright then
+    local Lighting = game:GetService("Lighting")
+
+    local function applyFullBright()
+        Lighting.FogColor = Color3.fromRGB(255, 255, 255)
+        Lighting.FogEnd = math.huge
+        Lighting.FogStart = math.huge
+        Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+        Lighting.Brightness = 5
+        Lighting.ColorShift_Bottom = Color3.fromRGB(255, 255, 255)
+        Lighting.ColorShift_Top = Color3.fromRGB(255, 255, 255)
+        Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        Lighting.Outlines = true
+    end
+
+    applyFullBright()
+    Lighting.Changed:Connect(applyFullBright)
+end
+
+-- ✅ Debug output
+game:GetService("TestService"):Message("Effects Disabler Script : Successfully disabled "..#Stuff.." assets / effects. Settings :")
+for i, v in pairs(ToDisable) do
+    print(tostring(i)..": "..tostring(v))
+end
